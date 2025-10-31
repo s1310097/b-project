@@ -1,11 +1,43 @@
-import React from 'react';
+
 import api from '../../api';
 import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from "react";
 import BottomMenuBar from './MenuBar/Bottom/bar';
 import TopMenuBar from './MenuBar/Top/bar';
 
+interface User {
+  id: number;
+  name: string;
+  email: string;
+}
+
 export default function TimelinePage() {
   const navigate = useNavigate();
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<number | null>(null);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const res = await api.get<User>("/api/user");
+        console.log("レスポンス全体:", res);
+        setStatus(res.status);
+        setUser(res.data);
+      } catch (err: any) {
+        console.error("エラー:", err);
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUser();
+  }, []);
+
+  if (loading) return <p>Loading...</p>;
+  if (!user) return <p>No user logged in</p>;
 
   const handleLogout = async () => {
     await api.post('/logout');
@@ -24,6 +56,7 @@ export default function TimelinePage() {
     >
       <TopMenuBar/>
       <h1>タイムラインページ</h1>
+      <p>{user.name}さん　ようこそ！</p>
       <button onClick={handleLogout}>ログアウト</button>
       <BottomMenuBar/>
     </div>
