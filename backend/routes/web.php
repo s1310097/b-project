@@ -1,58 +1,78 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Models\User;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\UserProfileController;
+use App\Http\Controllers\TourController;
+use App\Http\Controllers\CommentController;
 
+/*
+|--------------------------------------------------------------------------
+| Web Routes
+|--------------------------------------------------------------------------
+| React + Sanctum 連携のための web ルート定義。
+| - Sanctum Cookie を扱うため必ず web ミドルウェアを使う
+| - CSRF cookie は /sanctum/csrf-cookie で設定
+| - auth:sanctum を使うルートは Cookie 認証を前提に動作
+|--------------------------------------------------------------------------
+*/
 
+// --- ✅ React エントリーポイント ---
 Route::get('/', function () {
-    return view('welcome'); // React を読み込む入口
+    return view('welcome');
 });
 
-Route::get('/api/test', function () {
-    return response()->json(['message' => 'API works!']);
-});
+// --- ✅ CSRF Cookie 取得（React 側で最初に呼ぶ）---
+Route::get('/sanctum/csrf-cookie', function () {
+    return response()->json(['message' => 'CSRF cookie set']);
+})->middleware('web'); // ← webミドルウェアを必ず付与
 
-// --- 認証ユーザー情報 ---
-Route::middleware('auth:sanctum')->get('/api/user', function (Request $request) {
+// --- ✅ 認証ユーザー情報 ---
+Route::middleware(['web', 'auth:sanctum'])->get('/api/user', function (Request $request) {
     return response()->json($request->user());
 });
 
-// --- ユーザー一覧 ---
-Route::get('/api/users', function () {
-    return response()->json(User::all());
+// --- ✅ 新規登録・ログイン・ログアウト ---
+Route::middleware('web')->group(function () {
+    Route::post('/api/register', [RegisteredUserController::class, 'store']);
+    Route::post('/api/login', [AuthenticatedSessionController::class, 'store']);
+    Route::post('/api/logout', [AuthenticatedSessionController::class, 'destroy']);
 });
 
-// --- 新規登録 ---
-Route::post('/api/register', [RegisteredUserController::class, 'store']);
-
-// --- ログイン ---
-Route::post('/api/login', [AuthenticatedSessionController::class, 'store']);
-
-// --- ログアウト ---
-Route::post('/api/logout', [AuthenticatedSessionController::class, 'destroy']);
-
-// --- パスワードリセット ---
-Route::post('/api/forgot-password', [PasswordResetLinkController::class, 'forgot']);
-Route::post('/api/reset-password', [PasswordResetLInkController::class, 'reset']);
-
-// --- テスト用 認証付き ---
-Route::middleware('auth:sanctum')->get('/api/user-test', function (Request $request) {
-    return response()->json([
-        'id' => $request->user()->id ?? null,
-        'name' => $request->user()->name ?? 'ゲスト',
-        'email' => $request->user()->email ?? 'guest@example.com',
-    ]);
+// --- ✅ パスワードリセット ---
+Route::middleware('web')->group(function () {
+    Route::post('/api/forgot-password', [PasswordResetLinkController::class, 'forgot']);
+    Route::post('/api/reset-password', [PasswordResetLinkController::class, 'reset']);
 });
 
-// --- CSRF Cookie for Sanctum ---
-Route::get('/api/sanctum/csrf-cookie', function () {
-    return response()->json(['message' => 'CSRF cookie set']);
+// --- ✅ プロフィール関連 ---
+Route::middleware(['web', 'auth:sanctum'])->group(function () {
+    Route::get('/users/{id}/profile', [UserProfileController::class, 'show']);
+    Route::post('/users/{id}/profile', [UserProfileController::class, 'save']);
+    Route::get('/users/{id}/follow-stats', [UserProfileController::class, 'followStats']);
+    Route::get('/users/{id}/followers', [UserProfileController::class, 'followers']);
+    Route::get('/users/{id}/followings', [UserProfileController::class, 'followings']);
 });
 
+// --- ✅ ツアー関連 ---
+Route::middleware(['web', 'auth:sanctum'])->group(function () {
+    Route::get('/users/{userId}/tours', [TourController::class, 'userTours']);
+    Route::post('/tours', [TourController::class, 'store']);
+    Route::get('/tours/{id}', [TourController::class, 'show']);
+    Route::post('/tours/{id}/like', [TourController::class, 'like']);
+    Route::post('/tours/{id}/images', [TourController::class, 'addImage']);
+    Route::post('/tours/{id}/complete', [TourController::class, 'completeTour']);
+});
 
+// --- ✅ コメント関連 ---
+Route::middleware(['web', 'auth:sanctum'])->group(function () {
+    Route::get('/tours/{tourId}/comments', [CommentController::class, 'index']);
+    Route::post('/tours/{tourId}/comments', [CommentController::class, 'store']);
+    Route::delete('/comments/{id}', [CommentController::class, 'destroy']);
+});
 
+// --- ✅ 認証関連ファイル読み込み ---
 require __DIR__.'/auth.php';

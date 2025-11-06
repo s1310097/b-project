@@ -1,9 +1,11 @@
-
 import api from '../../api';
 import { useNavigate } from 'react-router-dom';
 import React, { useEffect, useState } from "react";
 import BottomMenuBar from './MenuBar/Bottom/bar';
 import TopMenuBar from './MenuBar/Top/bar';
+import ProfileUpdateButton from './ProfileUpdateButton';
+import TourCreateButton from './TourCreateButton';
+import CommentTestButton from './CommentTestButton';
 
 interface User {
   id: number;
@@ -36,7 +38,20 @@ export default function TimelinePage() {
     fetchUser();
   }, []);
 
-  if (loading) return <p>Loading...</p>;
+  if (loading) return (
+    <div
+      style={{
+                minHeight: "200vh",
+                paddingTop: "60px",   // 上部メニュー高さ分
+                paddingBottom: "60px", // 下部メニュー高さ分
+                background: "#f9fafb",
+            }}
+    >
+    <TopMenuBar/>
+    <p>Loading...</p>
+    <BottomMenuBar/>
+    </div>
+  );
   if (!user) return <p>No user logged in</p>;
 
   const handleLogout = async () => {
@@ -57,6 +72,9 @@ export default function TimelinePage() {
       <TopMenuBar/>
       <h1>タイムラインページ</h1>
       <p>{user.name}さん　ようこそ！</p>
+      <ProfileUpdateButton />
+      <TourCreateButton />
+      <CommentTestButton tourId={1}/>
       <button onClick={handleLogout}>ログアウト</button>
       <BottomMenuBar/>
     </div>

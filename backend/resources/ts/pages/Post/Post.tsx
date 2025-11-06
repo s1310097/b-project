@@ -1,5 +1,6 @@
 import TopMenuBar from "../Timeline/MenuBar/Top/bar";
 import BottomMenuBar from "../Timeline/MenuBar/Bottom/bar";
+import NewTourForm from "./NewTourForm";
 
 const PostPage = () => {
     return (
@@ -13,6 +14,7 @@ const PostPage = () => {
         >
             <TopMenuBar/>
             <h1>新規投稿ページ</h1>
+            <NewTourForm/>
             <BottomMenuBar/>
         </div>
     );

@@ -1,22 +1,36 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
+// メニュー項目の型
 interface MenuItem {
   label: string;
   icon: string;
   to: string;
 }
 
-const menuItems: MenuItem[] = [
-  { label: "検索", icon: "🔍", to: "/search" },
-  { label: "プロフィール", icon: "👤", to: "/profile" },
-  { label: "ガチャ", icon: "🎁", to: "/gacha" },
-  { label: "設定", icon: "⚙️", to: "/setting" },
-  { label: "新規投稿", icon: "➕🖊️", to: "/post" },
-];
-
 const BottomMenuBar: React.FC = () => {
   const location = useLocation();
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null);
+
+  // ログインユーザー情報を API から取得
+  useEffect(() => {
+    fetch("/api/user", { credentials: "include" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.id) setCurrentUserId(data.id);
+      })
+      .catch((err) => console.error("ユーザー取得エラー:", err));
+  }, []);
+
+  if (currentUserId === null) return null; // ユーザー情報がまだない場合は何も表示しない
+
+  const menuItems: MenuItem[] = [
+    { label: "検索", icon: "🔍", to: "/search" },
+    { label: "プロフィール", icon: "👤", to: `/profile/${currentUserId}` },
+    { label: "ガチャ", icon: "🎁", to: "/gacha" },
+    { label: "設定", icon: "⚙️", to: "/setting" },
+    { label: "新規投稿", icon: "➕🖊️", to: "/post" },
+  ];
 
   return (
     <nav style={styles.bottomMenu}>
@@ -57,7 +71,7 @@ const styles: { [key: string]: React.CSSProperties } = {
     zIndex: 100,
   },
   menuItem: {
-    flex: 1, // 均等割り付け
+    flex: 1,
     textAlign: "center",
     textDecoration: "none",
     fontSize: "14px",

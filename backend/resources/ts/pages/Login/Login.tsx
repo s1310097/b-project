@@ -10,7 +10,7 @@ export default function LoginPage() {
   const handleLogin = async () => {
     try {
       await api.get('/sanctum/csrf-cookie');
-      await api.post('/login', { email, password });
+      await api.post('/api/login', { email, password });
       localStorage.setItem('auth', 'true');
       navigate('/timeline');
     } catch (e: any) {
